@@ -178,12 +178,13 @@ function renderRequests(list) {
       '<div class="agent-name">' + esc(r.agent_name) + ' <span style="background:#fff4d6;border:1px solid #f5a623;color:#7a5200;border-radius:999px;padding:2px 9px;font-size:12px;">REVISI TERKIRIM — menunggu perbaikan agen</span></div>' +
       '<div class="text">' + esc(r.request_text) + '</div>' +
       '<div style="background:#f7f8fa;border-radius:8px;padding:9px;margin-top:8px;font-size:13px;color:#3c4043;">Jawaban saya: ' + esc(r.owner_answer || "—") + (r.task_note ? '<br>Keterangan revisi: ' + esc(r.task_note) : '') + '</div>' +
-      '<div style="font-size:12px;color:#5f6368;margin-top:8px">Kartu ini terkunci. Kamu bisa menjawab lagi hanya pada pengajuan BARU yang diajukan agen setelah perbaikannya selesai.</div>' +
+      '<div style="font-size:12px;color:#5f6368;margin-top:8px">Kartu ini terkunci sampai agen selesai merevisi. Setelah agen memperbarui pengajuannya di kartu ini, kolom jawaban dan tombol keputusan aktif lagi di kartu yang sama.</div>' +
       '</div>';
     }
     return '<div class="card req" data-id="' + r.id + '">' +
-    '<div class="agent-name">' + esc(r.agent_name) + '</div>' +
+    '<div class="agent-name">' + esc(r.agent_name) + (r.task_note ? ' <span style="background:#e8f5e9;border:1px solid #34a853;color:#137333;border-radius:999px;padding:2px 9px;font-size:12px;">PENGAJUAN HASIL REVISI</span>' : '') + '</div>' +
     '<div class="text">' + esc(r.request_text) + '</div>' +
+    (r.task_note ? '<div style="background:#f7f8fa;border-radius:8px;padding:9px;margin-top:8px;font-size:13px;color:#3c4043;">Keterangan revisi saya sebelumnya: ' + esc(r.task_note) + '</div>' : '') +
     '<textarea class="ans" rows="4" placeholder="Jawaban saya…"></textarea>' +
     '<button type="button" class="dictbtn" data-target="ans">Dikte suara untuk Jawaban</button>' +
     '<textarea class="note" rows="4" placeholder="Keterangan tugas…"></textarea>' +
