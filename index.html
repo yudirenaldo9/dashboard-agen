@@ -165,7 +165,7 @@ function renderAgents(list) {
 }
 
 function renderRequests(list) {
-  const open = list.filter(r => r.decision === "menunggu" || r.decision === "revisi");
+  const open = list.filter(r => r.decision === "menunggu" || (r.decision === "revisi" && r.status !== "acted"));
   const waitingCount = list.filter(r => r.decision === "menunggu").length;
   const badge = document.getElementById("waitbadge");
   badge.style.display = waitingCount ? "" : "none";
