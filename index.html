@@ -31,7 +31,7 @@
   .dot.online { background: #31a24c; }
   .req .agent-name { font-weight: 700; color: #1877f2; font-size: 14px; margin-bottom: 6px; }
   .req .text { font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
-  .req textarea { width: 100%; border: 1px solid #ccd0d5; border-radius: 8px; padding: 9px; font-size: 14px; margin-top: 8px; font-family: inherit; }
+  .req textarea { width: 100%; border: 1px solid #ccd0d5; border-radius: 8px; padding: 10px; font-size: 15px; margin-top: 8px; font-family: inherit; min-height: 96px; line-height: 1.5; resize: vertical; }
   .btnrow { display: flex; gap: 8px; margin-top: 10px; }
   .btnrow button { flex: 1; border: 0; border-radius: 9px; padding: 12px 6px; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer; }
   .b-setuju { background: #31a24c; } .b-revisi { background: #f5a623; } .b-ditolak { background: #d93025; }
@@ -163,8 +163,8 @@ function renderRequests(list) {
     '<div class="agent-name">' + esc(r.agent_name) + (r.decision === "revisi" ? ' <span style="background:#fff4d6;border:1px solid #f5a623;color:#7a5200;border-radius:999px;padding:2px 9px;font-size:12px;">REVISI — menunggu keputusan final</span>' : '') + '</div>' +
     '<div class="text">' + esc(r.request_text) + '</div>' +
     (r.decision === "revisi" && (r.owner_answer || r.task_note) ? '<div style="background:#f7f8fa;border-radius:8px;padding:9px;margin-top:8px;font-size:13px;color:#3c4043;">Jawaban saya sebelumnya: ' + esc(r.owner_answer || "—") + (r.task_note ? '<br>Keterangan tugas: ' + esc(r.task_note) : '') + '</div>' : '') +
-    '<textarea class="ans" rows="2" placeholder="Jawaban saya…"></textarea>' +
-    '<textarea class="note" rows="2" placeholder="Keterangan tugas…"></textarea>' +
+    '<textarea class="ans" rows="4" placeholder="Jawaban saya… (bisa diketik atau diisi suara lewat tombol mikrofon di keyboard)"></textarea>' +
+    '<textarea class="note" rows="4" placeholder="Keterangan tugas… (bisa diketik atau diisi suara lewat tombol mikrofon di keyboard)"></textarea>' +
     '<div class="btnrow">' +
     '<button class="b-setuju" data-d="setuju">Setuju</button>' +
     '<button class="b-revisi" data-d="revisi">Revisi</button>' +
