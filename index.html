@@ -192,6 +192,11 @@ function renderRequests(list) {
     const id = card.dataset.id;
     const ans = card.querySelector(".ans").value;
     const note = card.querySelector(".note").value;
+    if (b.dataset.d === "revisi" && !note.trim()) {
+      alert("Keputusan Revisi wajib diisi Keterangan Tugasnya: tulis apa yang harus direvisi oleh agen.");
+      card.querySelector(".note").focus();
+      return;
+    }
     b.disabled = true;
     try {
       await api("PATCH", "/agent_requests?id=eq." + id, { decision: b.dataset.d, owner_answer: ans || null, task_note: note || null, status: "decided" });
