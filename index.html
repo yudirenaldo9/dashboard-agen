@@ -151,16 +151,18 @@ function renderAgents(list) {
 }
 
 function renderRequests(list) {
-  const waiting = list.filter(r => r.decision === "menunggu");
+  const open = list.filter(r => r.decision === "menunggu" || r.decision === "revisi");
+  const waitingCount = list.filter(r => r.decision === "menunggu").length;
   const badge = document.getElementById("waitbadge");
-  badge.style.display = waiting.length ? "" : "none";
-  badge.textContent = waiting.length;
+  badge.style.display = waitingCount ? "" : "none";
+  badge.textContent = waitingCount;
   const el = document.getElementById("requests");
-  if (!waiting.length) { el.innerHTML = '<div class="empty">Tidak ada permintaan yang menunggu keputusan.</div>'; return; }
-  el.innerHTML = waiting.map(r =>
+  if (!open.length) { el.innerHTML = '<div class="empty">Tidak ada permintaan yang menunggu keputusan.</div>'; return; }
+  el.innerHTML = open.map(r =>
     '<div class="card req" data-id="' + r.id + '">' +
-    '<div class="agent-name">' + esc(r.agent_name) + '</div>' +
+    '<div class="agent-name">' + esc(r.agent_name) + (r.decision === "revisi" ? ' <span style="background:#fff4d6;border:1px solid #f5a623;color:#7a5200;border-radius:999px;padding:2px 9px;font-size:12px;">REVISI — menunggu keputusan final</span>' : '') + '</div>' +
     '<div class="text">' + esc(r.request_text) + '</div>' +
+    (r.decision === "revisi" && (r.owner_answer || r.task_note) ? '<div style="background:#f7f8fa;border-radius:8px;padding:9px;margin-top:8px;font-size:13px;color:#3c4043;">Jawaban saya sebelumnya: ' + esc(r.owner_answer || "—") + (r.task_note ? '<br>Keterangan tugas: ' + esc(r.task_note) : '') + '</div>' : '') +
     '<textarea class="ans" rows="2" placeholder="Jawaban saya…"></textarea>' +
     '<textarea class="note" rows="2" placeholder="Keterangan tugas…"></textarea>' +
     '<div class="btnrow">' +
