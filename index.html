@@ -272,7 +272,11 @@ function renderJobs(list) {
   ];
   let html = "";
   classes.forEach(c => {
-    const items = list.filter(j => j.status === c.status);
+    let items = list.filter(j => j.status === c.status);
+    if (c.status === "selesai") {
+      const batas = Date.now() - 24 * 3600 * 1000;
+      items = items.filter(j => new Date(j.updated_at).getTime() >= batas);
+    }
     const open = jobGroupOpen[c.status];
     html += '<div class="jobgroup-head" data-status="' + c.status + '"><span>' + c.label + ' (' + items.length + ')</span><span class="arrow">' + (open ? "▾" : "▸") + '</span></div>';
     html += '<div class="jobgroup-body" data-status="' + c.status + '"' + (open ? "" : ' style="display:none"') + '>';
