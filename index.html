@@ -41,6 +41,8 @@
   .job .task { font-weight: 600; font-size: 15px; }
   .job .meta { color: #5f6368; font-size: 13px; margin-top: 3px; }
   .job select { border: 1px solid #ccd0d5; border-radius: 8px; padding: 7px; font-size: 13px; background: #fff; flex: none; }
+  .jobgroup-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 16px; margin: 14px 0 8px; padding: 12px 14px; background: #eef3fb; border: 1px solid #c7d7f5; border-radius: 10px; cursor: pointer; user-select: none; }
+  .jobgroup-head .arrow { color: #1877f2; font-size: 14px; }
   .empty { color: #5f6368; font-size: 14px; padding: 6px 4px; }
   form.addjob { display: grid; gap: 8px; }
   form.addjob input, form.addjob select { border: 1px solid #ccd0d5; border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit; width: 100%; }
@@ -258,6 +260,7 @@ function renderRequests(list) {
   }));
 }
 
+const jobGroupOpen = { "belum dikerjakan": true, "sedang proses": true, "selesai": false };
 function renderJobs(list) {
   const el = document.getElementById("jobs");
   if (!list.length) { el.innerHTML = '<div class="empty">Belum ada job.</div>'; return; }
@@ -270,15 +273,25 @@ function renderJobs(list) {
   let html = "";
   classes.forEach(c => {
     const items = list.filter(j => j.status === c.status);
-    html += '<div style="font-weight:800;font-size:16px;margin:14px 0 8px">' + c.label + ' (' + items.length + ')</div>';
+    const open = jobGroupOpen[c.status];
+    html += '<div class="jobgroup-head" data-status="' + c.status + '"><span>' + c.label + ' (' + items.length + ')</span><span class="arrow">' + (open ? "▾" : "▸") + '</span></div>';
+    html += '<div class="jobgroup-body" data-status="' + c.status + '"' + (open ? "" : ' style="display:none"') + '>';
     if (!items.length) html += '<div class="empty">Tidak ada job di kelas ini.</div>';
     html += items.map(j =>
       '<div class="card job" data-id="' + j.id + '"><div>' +
       '<div class="task">' + esc(j.task) + '</div>' +
       '<div class="meta">' + esc(j.agent_name) + (j.note ? " · " + esc(j.note) : "") + '</div></div>' +
       '<select class="st">' + opts.map(o => '<option' + (o === j.status ? " selected" : "") + '>' + o + '</option>').join("") + '</select></div>').join("");
+    html += '</div>';
   });
   el.innerHTML = html;
+  el.querySelectorAll(".jobgroup-head").forEach(h => h.addEventListener("click", () => {
+    const st = h.dataset.status;
+    jobGroupOpen[st] = !jobGroupOpen[st];
+    const body = el.querySelector('.jobgroup-body[data-status="' + st + '"]');
+    body.style.display = jobGroupOpen[st] ? "" : "none";
+    h.querySelector(".arrow").textContent = jobGroupOpen[st] ? "▾" : "▸";
+  }));
   el.querySelectorAll(".job select").forEach(s => s.addEventListener("change", async () => {
     const id = s.closest(".job").dataset.id;
     try { await api("PATCH", "/jobs?id=eq." + id, { status: s.value }); load(); }
