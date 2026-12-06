@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Agen</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f4f5f7; color: #1c1e21; }
+  header { background: #1877f2; color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 19px; margin: 0; flex: 1; }
+  header button { background: #fff; color: #1877f2; border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: pointer; }
+  .backbtn { background: rgba(255,255,255,.18) !important; color: #fff !important; }
+  main { max-width: 640px; margin: 0 auto; padding: 14px 12px 40px; }
+  .view { display: none; } .view.active { display: block; }
+  .tiles { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 6px; }
+  @media (min-width: 520px) { .tiles { grid-template-columns: 1fr 1fr 1fr; } }
+  .tile { position: relative; background: #fff; border: 0; border-radius: 16px; padding: 22px 14px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.10); cursor: pointer; text-align: center; font-family: inherit; }
+  .tile:active { transform: scale(.98); }
+  .tile svg { width: 74px; height: 74px; }
+  .tile .tname { display: block; font-size: 17px; font-weight: 700; margin-top: 10px; color: #1c1e21; }
+  .tile .tsub { display: block; font-size: 13px; color: #5f6368; margin-top: 3px; }
+  .badge { position: absolute; top: 10px; right: 10px; background: #d93025; color: #fff; border-radius: 999px; min-width: 26px; height: 26px; line-height: 26px; font-size: 14px; font-weight: 700; padding: 0 7px; }
+  h2 { font-size: 16px; margin: 18px 4px 10px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  th, td { text-align: left; padding: 11px 12px; font-size: 14px; border-bottom: 1px solid #eceef1; vertical-align: top; }
+  th { background: #eef3fb; font-size: 13px; }
+  tr:last-child td { border-bottom: 0; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #9aa0a6; margin-right: 6px; }
+  .dot.online { background: #31a24c; }
+  .req .agent-name { font-weight: 700; color: #1877f2; font-size: 14px; margin-bottom: 6px; }
+  .req .text { font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
+  .req textarea { width: 100%; border: 1px solid #ccd0d5; border-radius: 8px; padding: 9px; font-size: 14px; margin-top: 8px; font-family: inherit; }
+  .btnrow { display: flex; gap: 8px; margin-top: 10px; }
+  .btnrow button { flex: 1; border: 0; border-radius: 9px; padding: 12px 6px; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer; }
+  .b-setuju { background: #31a24c; } .b-revisi { background: #f5a623; } .b-ditolak { background: #d93025; }
+  .job { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .job .task { font-weight: 600; font-size: 15px; }
+  .job .meta { color: #5f6368; font-size: 13px; margin-top: 3px; }
+  .job select { border: 1px solid #ccd0d5; border-radius: 8px; padding: 7px; font-size: 13px; background: #fff; flex: none; }
+  .empty { color: #5f6368; font-size: 14px; padding: 6px 4px; }
+  form.addjob { display: grid; gap: 8px; }
+  form.addjob input, form.addjob select { border: 1px solid #ccd0d5; border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit; width: 100%; }
+  form.addjob button { background: #1877f2; color: #fff; border: 0; border-radius: 9px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  #status { font-size: 12px; color: #5f6368; padding: 8px 4px 0; }
+  .err { color: #d93025; font-size: 14px; padding: 8px 4px; }
+</style>
+</head>
+<body>
+<header>
+  <button class="backbtn" id="back" style="display:none">← Kembali</button>
+  <h1 id="title">Dashboard Agen</h1>
+  <button id="refresh">↻ Segarkan</button>
+</header>
+<main>
+  <div id="status">Memuat…</div>
+
+  <section class="view active" id="view-home">
+    <div class="tiles">
+      <button class="tile" data-go="agen">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="18" width="36" height="28" rx="7" fill="#1877f2"/><circle cx="25" cy="31" r="4" fill="#fff"/><circle cx="39" cy="31" r="4" fill="#fff"/><rect x="24" y="39" width="16" height="3.5" rx="1.75" fill="#fff"/><line x1="32" y1="18" x2="32" y2="9" stroke="#1877f2" stroke-width="3.5"/><circle cx="32" cy="7" r="3.4" fill="#f5a623"/><rect x="8" y="27" width="6" height="11" rx="3" fill="#1877f2"/><rect x="50" y="27" width="6" height="11" rx="3" fill="#1877f2"/><rect x="22" y="46" width="6" height="9" rx="3" fill="#5f6368"/><rect x="36" y="46" width="6" height="9" rx="3" fill="#5f6368"/></svg>
+        <span class="tname">Daftar Agen</span>
+        <span class="tsub">Lihat semua agen dan statusnya</span>
+      </button>
+      <button class="tile" data-go="persetujuan">
+        <span class="badge" id="waitbadge" style="display:none">0</span>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="12" width="44" height="40" rx="6" fill="#fff" stroke="#31a24c" stroke-width="3"/><path d="M21 32.5 L29 40 L44 24" fill="none" stroke="#31a24c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><line x1="18" y1="20" x2="46" y2="20" stroke="#c7ccd1" stroke-width="3"/></svg>
+        <span class="tname">Persetujuan</span>
+        <span class="tsub">Permintaan yang menunggu keputusan</span>
+      </button>
+      <button class="tile" data-go="job">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="9" width="36" height="46" rx="5" fill="#f5a623"/><rect x="24" y="5" width="16" height="9" rx="4" fill="#5f6368"/><rect x="21" y="22" width="22" height="4" rx="2" fill="#fff"/><rect x="21" y="31" width="22" height="4" rx="2" fill="#fff"/><rect x="21" y="40" width="14" height="4" rx="2" fill="#fff"/></svg>
+        <span class="tname">List Job</span>
+        <span class="tsub">Semua tugas para agen</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="view" id="view-agen">
+    <h2>Daftar Agen</h2>
+    <div id="agents"></div>
+  </section>
+
+  <section class="view" id="view-persetujuan">
+    <h2>Permintaan Menunggu Keputusan</h2>
+    <div id="requests"></div>
+  </section>
+
+  <section class="view" id="view-job">
+    <h2>List Job</h2>
+    <div id="jobs"></div>
+    <h2>Tambah Job</h2>
+    <div class="card">
+      <form class="addjob" id="addjob">
+        <select id="job-agent"><option>Momo</option><option>Ana</option></select>
+        <input id="job-task" placeholder="Tugas" required>
+        <input id="job-note" placeholder="Keterangan (boleh kosong)">
+        <button type="submit">Tambah Job</button>
+      </form>
+    </div>
+  </section>
+</main>
+<script>
+const BASE = "https://vpnaoywyuzuiupnsrtoz.supabase.co/rest/v1";
+const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZwbmFveXd5dXp1aXVwbnNydG96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0OTk0MzUsImV4cCI6MjExMjA3NTQzNX0.xUTlBOBt67K0JFwQc7dLSiesierNXm11UoBxecemhvQ";
+const H = { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json" };
+const TITLES = { home: "Dashboard Agen", agen: "Daftar Agen", persetujuan: "Persetujuan", job: "List Job" };
+
+async function api(method, path, body) {
+  const opts = { method, headers: Object.assign({}, H) };
+  if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers["Prefer"] = "return=representation"; }
+  const r = await fetch(BASE + path, opts);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+function esc(s) { const d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
+
+function go(name) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-" + name).classList.add("active");
+  document.getElementById("title").textContent = TITLES[name];
+  document.getElementById("back").style.display = name === "home" ? "none" : "";
+  location.hash = name;
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tile").forEach(t => t.addEventListener("click", () => go(t.dataset.go)));
+document.getElementById("back").addEventListener("click", () => go("home"));
+
+async function load() {
+  const st = document.getElementById("status");
+  try {
+    const [agents, jobs, reqs] = await Promise.all([
+      api("GET", "/agents?select=*&order=name"),
+      api("GET", "/jobs?select=*&order=created_at.desc"),
+      api("GET", "/agent_requests?select=*&order=created_at.desc")
+    ]);
+    renderAgents(agents); renderJobs(jobs); renderRequests(reqs);
+    st.textContent = "Terakhir diperbarui: " + new Date().toLocaleTimeString("id-ID");
+  } catch (e) {
+    st.innerHTML = '<span class="err">Gagal memuat data (' + esc(e.message) + '). Ketuk Segarkan.</span>';
+  }
+}
+
+function renderAgents(list) {
+  const el = document.getElementById("agents");
+  if (!list.length) { el.innerHTML = '<div class="empty">Belum ada agen terdaftar.</div>'; return; }
+  el.innerHTML = "<table><tr><th>Nama</th><th>Status</th><th>Sedang mengerjakan</th></tr>" +
+    list.map(a => "<tr><td><strong>" + esc(a.name) + "</strong></td><td><span class=\"dot" + (a.status === "online" ? " online" : "") + "\"></span>" + esc(a.status) + "</td><td>" + esc(a.current_task || "—") + "</td></tr>").join("") + "</table>";
+}
+
+function renderRequests(list) {
+  const waiting = list.filter(r => r.decision === "menunggu");
+  const badge = document.getElementById("waitbadge");
+  badge.style.display = waiting.length ? "" : "none";
+  badge.textContent = waiting.length;
+  const el = document.getElementById("requests");
+  if (!waiting.length) { el.innerHTML = '<div class="empty">Tidak ada permintaan yang menunggu keputusan.</div>'; return; }
+  el.innerHTML = waiting.map(r =>
+    '<div class="card req" data-id="' + r.id + '">' +
+    '<div class="agent-name">' + esc(r.agent_name) + '</div>' +
+    '<div class="text">' + esc(r.request_text) + '</div>' +
+    '<textarea class="ans" rows="2" placeholder="Jawaban saya…"></textarea>' +
+    '<textarea class="note" rows="2" placeholder="Keterangan tugas…"></textarea>' +
+    '<div class="btnrow">' +
+    '<button class="b-setuju" data-d="setuju">Setuju</button>' +
+    '<button class="b-revisi" data-d="revisi">Revisi</button>' +
+    '<button class="b-ditolak" data-d="ditolak">Ditolak</button>' +
+    '</div></div>').join("");
+  el.querySelectorAll(".req button").forEach(b => b.addEventListener("click", async () => {
+    const card = b.closest(".req");
+    const id = card.dataset.id;
+    const ans = card.querySelector(".ans").value;
+    const note = card.querySelector(".note").value;
+    b.disabled = true;
+    try {
+      await api("PATCH", "/agent_requests?id=eq." + id, { decision: b.dataset.d, owner_answer: ans || null, task_note: note || null, status: "decided" });
+      load();
+    } catch (e) { alert("Gagal menyimpan keputusan: " + e.message); b.disabled = false; }
+  }));
+}
+
+function renderJobs(list) {
+  const el = document.getElementById("jobs");
+  if (!list.length) { el.innerHTML = '<div class="empty">Belum ada job.</div>'; return; }
+  const opts = ["belum dikerjakan", "sedang proses", "selesai"];
+  el.innerHTML = list.map(j =>
+    '<div class="card job" data-id="' + j.id + '"><div>' +
+    '<div class="task">' + esc(j.task) + '</div>' +
+    '<div class="meta">' + esc(j.agent_name) + (j.note ? " · " + esc(j.note) : "") + '</div></div>' +
+    '<select class="st">' + opts.map(o => '<option' + (o === j.status ? " selected" : "") + '>' + o + '</option>').join("") + '</select></div>').join("");
+  el.querySelectorAll(".job select").forEach(s => s.addEventListener("change", async () => {
+    const id = s.closest(".job").dataset.id;
+    try { await api("PATCH", "/jobs?id=eq." + id, { status: s.value }); }
+    catch (e) { alert("Gagal mengubah status: " + e.message); load(); }
+  }));
+}
+
+document.getElementById("refresh").addEventListener("click", load);
+document.getElementById("addjob").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const task = document.getElementById("job-task").value.trim();
+  if (!task) return;
+  try {
+    await api("POST", "/jobs", { agent_name: document.getElementById("job-agent").value, task, note: document.getElementById("job-note").value.trim() || null });
+    document.getElementById("job-task").value = ""; document.getElementById("job-note").value = "";
+    load();
+  } catch (e) { alert("Gagal menambah job: " + e.message); }
+});
+
+const start = (location.hash || "#home").slice(1);
+go(TITLES[start] ? start : "home");
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
