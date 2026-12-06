@@ -86,12 +86,8 @@
 
   <section class="view" id="view-aturan">
     <h2>Aturan Agen</h2>
-    <div class="card">
-      <div style="font-size:13px;color:#5f6368;margin-bottom:8px">Aturan ini tersimpan di gudang data bersama dan dibaca langsung oleh semua agen. Ubah di sini, lalu ketuk Simpan — semua agen mengikuti versi terbaru ini.</div>
-      <textarea id="rules-text" rows="18" style="width:100%;border:1px solid #ccd0d5;border-radius:8px;padding:10px;font-size:14px;font-family:inherit;line-height:1.55"></textarea>
-      <button id="rules-save" style="margin-top:10px;background:#1877f2;color:#fff;border:0;border-radius:9px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;width:100%">Simpan Aturan</button>
-      <div id="rules-status" style="font-size:12px;color:#5f6368;margin-top:8px"></div>
-    </div>
+    <div style="font-size:13px;color:#5f6368;margin-bottom:10px">Aturan tersimpan di gudang data bersama dan dibaca langsung oleh para agen. Ada aturan untuk <b>semua agen</b> dan aturan khusus <b>per nama agen</b>. Ubah lalu ketuk Simpan di bagiannya — agen mengikuti versi terbaru.</div>
+    <div id="rules-list"></div>
   </section>
 
   <section class="view" id="view-agen">
@@ -223,21 +219,36 @@ function renderJobs(list) {
 let rulesLoaded = false;
 async function loadRules() {
   if (rulesLoaded) return;
+  const box = document.getElementById("rules-list");
   try {
-    const rows = await api("GET", "/dashboard_rules?id=eq.1&select=content");
-    if (rows && rows.length) { document.getElementById("rules-text").value = rows[0].content; rulesLoaded = true; }
-  } catch (e) { /* tabel aturan belum ada */ }
+    const rows = await api("GET", "/dashboard_rules?select=id,scope,content&order=id.asc");
+    if (!rows) return;
+    box.innerHTML = "";
+    rows.forEach(r => {
+      const card = document.createElement("div");
+      card.className = "card";
+      const label = r.scope === "semua" ? "Aturan Semua Agen" : "Aturan khusus: " + esc(r.scope);
+      card.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px">' + label + '</div>' +
+        '<textarea rows="12" style="width:100%;border:1px solid #ccd0d5;border-radius:8px;padding:10px;font-size:14px;font-family:inherit;line-height:1.55"></textarea>' +
+        '<button style="margin-top:10px;background:#1877f2;color:#fff;border:0;border-radius:9px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;width:100%">Simpan</button>' +
+        '<div class="rst" style="font-size:12px;color:#5f6368;margin-top:6px"></div>';
+      const ta = card.querySelector("textarea");
+      ta.value = r.content || "";
+      ta.placeholder = r.scope === "semua" ? "Aturan untuk semua agen…" : "Aturan khusus untuk " + r.scope + " (boleh kosong)…";
+      card.querySelector("button").addEventListener("click", async (ev) => {
+        const btn = ev.target, st = card.querySelector(".rst");
+        btn.disabled = true;
+        try {
+          await api("PATCH", "/dashboard_rules?id=eq." + r.id, { content: ta.value, updated_at: new Date().toISOString() });
+          st.textContent = "Tersimpan: " + new Date().toLocaleTimeString("id-ID");
+        } catch (e) { st.textContent = "Gagal menyimpan: " + e.message; }
+        btn.disabled = false;
+      });
+      box.appendChild(card);
+    });
+    rulesLoaded = true;
+  } catch (e) { /* tabel aturan belum siap */ }
 }
-document.getElementById("rules-save").addEventListener("click", async () => {
-  const btn = document.getElementById("rules-save");
-  const st = document.getElementById("rules-status");
-  btn.disabled = true;
-  try {
-    await api("PATCH", "/dashboard_rules?id=eq.1", { content: document.getElementById("rules-text").value, updated_at: new Date().toISOString() });
-    st.textContent = "Aturan tersimpan: " + new Date().toLocaleTimeString("id-ID");
-  } catch (e) { st.textContent = "Gagal menyimpan: " + e.message; }
-  btn.disabled = false;
-});
 
 let activeRec = null;
 function startDictation(btn) {
