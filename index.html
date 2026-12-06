@@ -81,6 +81,16 @@
         <span class="tname">Aturan</span>
         <span class="tsub">Aturan bersama yang dibaca semua agen</span>
       </button>
+      <button class="tile" data-go="rutinitas">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="22" fill="#fff" stroke="#e8710a" stroke-width="4"/><path d="M32 22 v12 l9 6" fill="none" stroke="#e8710a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 6 h16" stroke="#5f6368" stroke-width="4" stroke-linecap="round"/><line x1="32" y1="6" x2="32" y2="13" stroke="#5f6368" stroke-width="4"/></svg>
+        <span class="tname">Rutinitas</span>
+        <span class="tsub">Jadwal berkala tiap agen</span>
+      </button>
+      <button class="tile" data-go="skill">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8 l6.5 14.5 L54 24 l-11.5 10.5 L45.5 50 L32 42 L18.5 50 L21.5 34.5 L10 24 l15.5 -1.5 Z" fill="#f5a623" stroke="#e8710a" stroke-width="2" stroke-linejoin="round"/></svg>
+        <span class="tname">Skill</span>
+        <span class="tsub">Kemampuan tiap agen</span>
+      </button>
     </div>
   </section>
 
@@ -106,10 +116,41 @@
     <h2>Tambah Job</h2>
     <div class="card">
       <form class="addjob" id="addjob">
-        <select id="job-agent"><option>Momo</option><option>Ana</option></select>
+        <select id="job-agent"><option>Momo</option><option>Ana</option><option>Bobo</option></select>
         <input id="job-task" placeholder="Tugas" required>
         <input id="job-note" placeholder="Keterangan (boleh kosong)">
         <button type="submit">Tambah Job</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="view" id="view-rutinitas">
+    <h2>Rutinitas Agen</h2>
+    <div style="font-size:13px;color:#5f6368;margin-bottom:10px">Jadwal berkala tiap agen, dikelompokkan per nama agen. Ini bukan aturan — ini jadwal rutinitas.</div>
+    <div id="routines"></div>
+    <h2>Tambah Rutinitas</h2>
+    <div class="card">
+      <form class="addjob" id="addroutine">
+        <select id="rt-agent"><option>Momo</option><option>Ana</option><option>Bobo</option></select>
+        <input id="rt-activity" placeholder="Kegiatan" required>
+        <input id="rt-time" placeholder="Jadwal, mis. Tiap hari 09.00 WIB" required>
+        <input id="rt-note" placeholder="Keterangan (boleh kosong)">
+        <button type="submit">Tambah Rutinitas</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="view" id="view-skill">
+    <h2>Skill Agen</h2>
+    <div style="font-size:13px;color:#5f6368;margin-bottom:10px">Kemampuan tiap agen, satu kartu per skill. Ketuk kartu untuk melihat keterangannya.</div>
+    <div id="skills"></div>
+    <h2>Tambah Skill</h2>
+    <div class="card">
+      <form class="addjob" id="addskill">
+        <select id="sk-agent"><option>Momo</option><option>Ana</option><option>Bobo</option></select>
+        <input id="sk-name" placeholder="Nama skill" required>
+        <input id="sk-desc" placeholder="Keterangan skill (boleh kosong)">
+        <button type="submit">Tambah Skill</button>
       </form>
     </div>
   </section>
@@ -118,7 +159,7 @@
 const BASE = "https://vpnaoywyuzuiupnsrtoz.supabase.co/rest/v1";
 const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZwbmFveXd5dXp1aXVwbnNydG96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0OTk0MzUsImV4cCI6MjExMjA3NTQzNX0.xUTlBOBt67K0JFwQc7dLSiesierNXm11UoBxecemhvQ";
 const H = { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json" };
-const TITLES = { home: "Dashboard Agen", agen: "Daftar Agen", persetujuan: "Persetujuan", job: "List Job", aturan: "Aturan Agen" };
+const TITLES = { home: "Dashboard Agen", agen: "Daftar Agen", persetujuan: "Persetujuan", job: "List Job", aturan: "Aturan Agen", rutinitas: "Rutinitas Agen", skill: "Skill Agen" };
 
 async function api(method, path, body) {
   const opts = { method, headers: Object.assign({}, H) };
@@ -144,12 +185,15 @@ document.getElementById("back").addEventListener("click", () => go("home"));
 async function load() {
   const st = document.getElementById("status");
   try {
-    const [agents, jobs, reqs] = await Promise.all([
+    const [agents, jobs, reqs, routines, skills] = await Promise.all([
       api("GET", "/agents?select=*&order=name"),
       api("GET", "/jobs?select=*&order=created_at.desc"),
-      api("GET", "/agent_requests?select=*&order=created_at.desc")
+      api("GET", "/agent_requests?select=*&order=created_at.desc"),
+      api("GET", "/agent_routines?select=*&order=created_at.asc"),
+      api("GET", "/agent_skills?select=*&order=created_at.asc")
     ]);
     renderAgents(agents); renderJobs(jobs); renderRequests(reqs);
+    renderRoutines(routines || []); renderSkills(skills || []);
     loadRules();
     st.textContent = "Terakhir diperbarui: " + new Date().toLocaleTimeString("id-ID");
   } catch (e) {
@@ -218,15 +262,84 @@ function renderJobs(list) {
   const el = document.getElementById("jobs");
   if (!list.length) { el.innerHTML = '<div class="empty">Belum ada job.</div>'; return; }
   const opts = ["belum dikerjakan", "sedang proses", "selesai"];
-  el.innerHTML = list.map(j =>
-    '<div class="card job" data-id="' + j.id + '"><div>' +
-    '<div class="task">' + esc(j.task) + '</div>' +
-    '<div class="meta">' + esc(j.agent_name) + (j.note ? " · " + esc(j.note) : "") + '</div></div>' +
-    '<select class="st">' + opts.map(o => '<option' + (o === j.status ? " selected" : "") + '>' + o + '</option>').join("") + '</select></div>').join("");
+  const classes = [
+    { status: "belum dikerjakan", label: "Belum Dikerjakan" },
+    { status: "sedang proses", label: "Sedang Dikerjakan" },
+    { status: "selesai", label: "Selesai" }
+  ];
+  let html = "";
+  classes.forEach(c => {
+    const items = list.filter(j => j.status === c.status);
+    html += '<div style="font-weight:800;font-size:16px;margin:14px 0 8px">' + c.label + ' (' + items.length + ')</div>';
+    if (!items.length) html += '<div class="empty">Tidak ada job di kelas ini.</div>';
+    html += items.map(j =>
+      '<div class="card job" data-id="' + j.id + '"><div>' +
+      '<div class="task">' + esc(j.task) + '</div>' +
+      '<div class="meta">' + esc(j.agent_name) + (j.note ? " · " + esc(j.note) : "") + '</div></div>' +
+      '<select class="st">' + opts.map(o => '<option' + (o === j.status ? " selected" : "") + '>' + o + '</option>').join("") + '</select></div>').join("");
+  });
+  el.innerHTML = html;
   el.querySelectorAll(".job select").forEach(s => s.addEventListener("change", async () => {
     const id = s.closest(".job").dataset.id;
-    try { await api("PATCH", "/jobs?id=eq." + id, { status: s.value }); }
+    try { await api("PATCH", "/jobs?id=eq." + id, { status: s.value }); load(); }
     catch (e) { alert("Gagal mengubah status: " + e.message); load(); }
+  }));
+}
+
+function groupByAgent(list) {
+  const order = ["Momo", "Ana", "Bobo"];
+  const groups = {};
+  list.forEach(x => { (groups[x.agent_name] = groups[x.agent_name] || []).push(x); });
+  const names = Object.keys(groups).sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  return names.map(n => ({ name: n, items: groups[n] }));
+}
+
+function renderRoutines(list) {
+  const el = document.getElementById("routines");
+  if (!el) return;
+  if (!list.length) { el.innerHTML = '<div class="empty">Belum ada rutinitas tercatat.</div>'; return; }
+  el.innerHTML = groupByAgent(list).map(g =>
+    '<div style="font-weight:800;font-size:16px;margin:14px 0 8px">Rutinitas ' + esc(g.name) + '</div>' +
+    g.items.map(r =>
+      '<div class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div>' +
+      '<div class="task">' + esc(r.activity) + '</div>' +
+      '<div class="meta">' + esc(r.time_text) + (r.note ? " · " + esc(r.note) : "") + '</div></div>' +
+      '<button class="delrt" data-id="' + r.id + '" style="background:#fdecec;color:#b3261e;border:0;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer">Hapus</button></div>').join("")
+  ).join("");
+  el.querySelectorAll(".delrt").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("Hapus rutinitas ini?")) return;
+    try { await api("DELETE", "/agent_routines?id=eq." + b.dataset.id); load(); }
+    catch (e) { alert("Gagal menghapus: " + e.message); }
+  }));
+}
+
+function renderSkills(list) {
+  const el = document.getElementById("skills");
+  if (!el) return;
+  if (!list.length) { el.innerHTML = '<div class="empty">Belum ada skill tercatat.</div>'; return; }
+  el.innerHTML = groupByAgent(list).map(g =>
+    '<div style="font-weight:800;font-size:16px;margin:14px 0 8px">Skill ' + esc(g.name) + '</div>' +
+    g.items.map(s =>
+      '<div class="rulecard" style="background:#fff;border:1px solid #e3e6ea;border-radius:10px;margin-bottom:8px;overflow:hidden">' +
+      '<div class="skhead" style="padding:12px 14px;font-weight:600;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px"><span>' + esc(s.name) + '</span><span style="color:#1877f2">▾</span></div>' +
+      '<div class="skbody" style="display:none;padding:0 14px 14px;font-size:14px;line-height:1.6;color:#202124">' +
+      (s.description ? esc(s.description) : '<span style="color:#5f6368">Tidak ada keterangan.</span>') +
+      '<div style="margin-top:10px"><button class="delsk" data-id="' + s.id + '" style="background:#fdecec;color:#b3261e;border:0;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer">Hapus skill ini</button></div>' +
+      '</div></div>').join("")
+  ).join("");
+  el.querySelectorAll(".skhead").forEach(h => h.addEventListener("click", () => {
+    const b = h.parentElement.querySelector(".skbody");
+    const open = b.style.display !== "none";
+    b.style.display = open ? "none" : "block";
+    h.querySelector("span:last-child").textContent = open ? "▾" : "▴";
+  }));
+  el.querySelectorAll(".delsk").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("Hapus skill ini?")) return;
+    try { await api("DELETE", "/agent_skills?id=eq." + b.dataset.id); load(); }
+    catch (e) { alert("Gagal menghapus: " + e.message); }
   }));
 }
 
@@ -337,6 +450,29 @@ function startDictation(btn) {
   activeRec = rec;
   try { rec.start(); } catch (e) { btn.classList.remove("rec"); btn.textContent = old; activeRec = null; }
 }
+
+document.getElementById("addroutine").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const activity = document.getElementById("rt-activity").value.trim();
+  const timeText = document.getElementById("rt-time").value.trim();
+  if (!activity || !timeText) return;
+  try {
+    await api("POST", "/agent_routines", { agent_name: document.getElementById("rt-agent").value, activity, time_text: timeText, note: document.getElementById("rt-note").value.trim() });
+    document.getElementById("rt-activity").value = ""; document.getElementById("rt-time").value = ""; document.getElementById("rt-note").value = "";
+    load();
+  } catch (e) { alert("Gagal menambah rutinitas: " + e.message); }
+});
+
+document.getElementById("addskill").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const name = document.getElementById("sk-name").value.trim();
+  if (!name) return;
+  try {
+    await api("POST", "/agent_skills", { agent_name: document.getElementById("sk-agent").value, name, description: document.getElementById("sk-desc").value.trim() });
+    document.getElementById("sk-name").value = ""; document.getElementById("sk-desc").value = "";
+    load();
+  } catch (e) { alert("Gagal menambah skill: " + e.message); }
+});
 
 document.getElementById("refresh").addEventListener("click", load);
 document.getElementById("addjob").addEventListener("submit", async (ev) => {
