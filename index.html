@@ -43,6 +43,7 @@
   .job select { border: 1px solid #ccd0d5; border-radius: 8px; padding: 7px; font-size: 13px; background: #fff; flex: none; }
   .jobgroup-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 16px; margin: 14px 0 8px; padding: 12px 14px; background: #eef3fb; border: 1px solid #c7d7f5; border-radius: 10px; cursor: pointer; user-select: none; }
   .jobgroup-head .arrow { color: #1877f2; font-size: 14px; }
+  .jobstatus { flex: none; font-size: 12px; font-weight: 700; color: #5f6368; background: #f1f3f4; border-radius: 999px; padding: 5px 10px; }
   .empty { color: #5f6368; font-size: 14px; padding: 6px 4px; }
   form.addjob { display: grid; gap: 8px; }
   form.addjob input, form.addjob select { border: 1px solid #ccd0d5; border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit; width: 100%; }
@@ -285,7 +286,7 @@ function renderJobs(list) {
       '<div class="card job" data-id="' + j.id + '"><div>' +
       '<div class="task">' + esc(j.task) + '</div>' +
       '<div class="meta">' + esc(j.agent_name) + (j.note ? " · " + esc(j.note) : "") + '</div></div>' +
-      '<select class="st">' + opts.map(o => '<option' + (o === j.status ? " selected" : "") + '>' + o + '</option>').join("") + '</select></div>').join("");
+      '<span class="jobstatus">' + esc(j.status) + '</span></div>').join("");
     html += '</div>';
   });
   el.innerHTML = html;
@@ -295,11 +296,6 @@ function renderJobs(list) {
     const body = el.querySelector('.jobgroup-body[data-status="' + st + '"]');
     body.style.display = jobGroupOpen[st] ? "" : "none";
     h.querySelector(".arrow").textContent = jobGroupOpen[st] ? "▾" : "▸";
-  }));
-  el.querySelectorAll(".job select").forEach(s => s.addEventListener("change", async () => {
-    const id = s.closest(".job").dataset.id;
-    try { await api("PATCH", "/jobs?id=eq." + id, { status: s.value }); load(); }
-    catch (e) { alert("Gagal mengubah status: " + e.message); load(); }
   }));
 }
 
